@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { convert, renderText } from '../src/converter.js';
+import { LEXICON_JSON } from '../node_modules/khudam/dist/generated/lexicon.js';
+
+test('two directions preserve mixed text, line breaks, and punctuation', () => {
+  const native = 'ᠮᠣᠩᠭᠣᠯ, ᠪᠢᠴᠢᠭ!\nAPI 42';
+  assert.equal(renderText(convert('МОНГОЛ, бичиг!\nAPI 42')), native);
+  assert.equal(renderText(convert(native, 'toCyrillic')), 'монгол, бичиг!\nAPI 42');
+});
+
+test('a reader can select the meaning of эх', () => {
+  const tokens = convert('эх');
+  assert.ok(tokens[0].options.includes('ᠡᠬᠢ'));
+  const index = tokens[0].options.indexOf('ᠡᠬᠢ');
+  assert.equal(renderText(tokens, new Map([[0,index]])), 'ᠡᠬᠢ');
+});
+
+test('unknown words in each script are marked approximate', () => {
+  assert.equal(convert('фжфжфж')[0].kind, 'approximate');
+  assert.equal(convert('ᠹᠹᠹ', 'toCyrillic')[0].kind, 'approximate');
+});
+
+test('suffix with narrow no-break space is matched as one known form', () => {
+  const rows = JSON.parse(LEXICON_JSON)['аймгийн'];
+  const suffix = rows.find(([spelling]) => /[ \u202f]/u.test(spelling))[0].replace(/[ \u202f]/gu,'\u202f');
+  const tokens = convert(suffix, 'toCyrillic');
+  assert.equal(tokens.length, 1);
+  assert.ok(tokens[0].options.includes('аймгийн'));
+});
+
+test('empty input and text in other scripts survive either direction', () => {
+  for (const dir of ['toCyrillic', 'toTraditional']) {
+    for (const text of ['', '2026 · UI\n!?']) assert.equal(renderText(convert(text, dir)), text);
+  }
+});

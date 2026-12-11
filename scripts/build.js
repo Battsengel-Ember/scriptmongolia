@@ -1,0 +1,10 @@
+import { build } from 'esbuild';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+const base = 'node_modules/@fontsource/noto-sans-mongolian/';
+const js = await build({entryPoints:['src/app.js'],bundle:true,format:'iife',minify:true,write:false,charset:'utf8'});
+const font = await readFile(base+'files/noto-sans-mongolian-mongolian-400-normal.woff2');
+const css = (await readFile('src/style.css','utf8')).replace('FONT_DATA','data:font/woff2;base64,'+font.toString('base64'));
+const notices = await readFile('NOTICE.md','utf8') + '\n' + await readFile(base+'LICENSE','utf8');
+const html = (await readFile('src/index.html','utf8')).replace('/* STYLES */',()=>css).replace('/* APP */',()=>js.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
+await mkdir('dist',{recursive:true});
+await writeFile('dist/index.html',html+'\n<!--\n'+notices.replaceAll('--','—')+'\n-->\n');

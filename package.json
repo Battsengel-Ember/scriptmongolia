@@ -1,0 +1,17 @@
+{
+  "name": "scriptmongolia",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test",
+    "daily": "node scripts/daily.js"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@fontsource/noto-sans-mongolian": "5.3.2",
+    "khudam": "0.2.0"
+  },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
