@@ -106,3 +106,17 @@ export function convert(input, direction = 'toTraditional') {
 export function renderText(tokens, choices = new Map()) {
   return tokens.map((token, i) => token.options[choices.get(i) ?? 0] ?? token.input).join('');
 }
+
+// Retain choices in the unchanged prefix only. A repeated word after an edit
+// may have a different meaning even when it has the same spelling.
+export function retainChoices(previous, next, choices) {
+  const retained = new Map();
+  for (let i = 0; i < Math.min(previous.length, next.length); i++) {
+    if (previous[i].input !== next[i].input) break;
+    if (!choices.has(i)) continue;
+    const spelling = previous[i].options[choices.get(i)];
+    const index = next[i].options.indexOf(spelling);
+    if (index >= 0) retained.set(i, index);
+  }
+  return retained;
+}

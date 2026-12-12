@@ -1,4 +1,4 @@
-import { convert, renderText } from './converter.js';
+import { convert, renderText, retainChoices } from './converter.js';
 
 const byId = id => document.getElementById(id);
 const input = byId('input');
@@ -7,16 +7,20 @@ const dir = byId('dir');
 const status = byId('status');
 const details = byId('details');
 
-function update() {
+let tokens = [];
+let choices = new Map();
+
+function update(preserve = false) {
   const forward = dir.value === 'toTraditional';
   byId('input-label').textContent = forward ? 'Кирилл эх' : 'Монгол бичгийн эх';
   byId('output-label').textContent = forward ? 'Монгол бичиг' : 'Кирилл';
   input.classList.toggle('vertical', !forward);
   output.classList.toggle('vertical', forward);
-  const tokens = convert(input.value, dir.value);
-  const choices = new Map();
+  const next = convert(input.value, dir.value);
+  choices = preserve ? retainChoices(tokens, next, choices) : new Map();
+  tokens = next;
   const approximate = tokens.filter(t => t.kind === 'approximate').map(t => t.input);
-  output.textContent = renderText(tokens);
+  output.textContent = renderText(tokens, choices);
   byId('copy').disabled = !output.textContent;
   details.replaceChildren();
   status.textContent = approximate.length ? 'Ойролцоогоор галигласан үгс · ' + [...new Set(approximate)].join(', ') : '';
@@ -26,6 +30,7 @@ function update() {
     label.textContent = token.input + ' · Хувилбар';
     const select = document.createElement('select');
     token.options.forEach((word, j) => select.add(new Option(word, String(j))));
+    select.selectedIndex = choices.get(i) ?? 0;
     select.onchange = () => {
       choices.set(i, Number(select.value));
       output.textContent = renderText(tokens, choices);
@@ -34,7 +39,7 @@ function update() {
     details.append(label);
   });
 }
-input.oninput = update;
+input.oninput = () => update(true);
 let previousDirection = dir.value;
 dir.onchange = () => {
   if (previousDirection !== dir.value) input.value = output.textContent;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { convert, renderText } from '../src/converter.js';
+import { convert, renderText, retainChoices } from '../src/converter.js';
 import { LEXICON_JSON } from '../node_modules/khudam/dist/generated/lexicon.js';
 
 test('two directions preserve mixed text, line breaks, and punctuation', () => {
@@ -67,4 +67,13 @@ test('suffix lookup tolerates a missing selector and a nonbreaking space', () =>
   assert.equal(tokens.length, 1);
   assert.equal(tokens[0].kind, 'approximate');
   assert.ok(tokens[0].options.includes('аймгийн'));
+});
+
+test('typing after a chosen reading keeps it local to that occurrence', () => {
+  const before = convert('эх');
+  const choices = new Map([[0, before[0].options.indexOf('ᠡᠬᠢ')]]);
+  const after = convert('эх эх');
+  const kept = retainChoices(before, after, choices);
+  assert.equal(renderText(after, kept), 'ᠡᠬᠢ ᠡᠬᠡ');
+  assert.equal(retainChoices(after, convert('ном эх'), kept).size, 0);
 });
