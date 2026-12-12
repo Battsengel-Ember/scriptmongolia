@@ -1,7 +1,9 @@
 import { convertText } from 'khudam';
 import { LEXICON_JSON } from '../node_modules/khudam/dist/generated/lexicon.js';
 
-const letters = /[\u180b-\u180f\u1820-\u1842\u200c\u200d]+/gu;
+// Keep nirugu and extended letters together for full dictionary matches.
+const letters = /[\u180a-\u180f\u1820-\u1878\u1880-\u18aa\u200c\u200d]+/gu;
+const extendedLetter = /[\u1843-\u1878\u1880-\u18aa]/u;
 const reverseLetters = new Map([...('ᠠᠡᠢᠣᠤᠥᠦᠧᠨᠩᠪᠫᠬᠭᠮᠯᠰᠱᠲᠳᠴᠵᠶᠷᠸᠹᠺᠻᠼᠽᠾᠿᡀᡁᡂ')].map(
   (letter, i) => [letter, 'а э и о у ө ү э н нг б п х г м л с ш т д ч ж й р в ф к к ц з х р л ж ч'.split(' ')[i]]
 ));
@@ -51,6 +53,9 @@ function fromTraditional(input) {
     const word = input.slice(start, cursor);
     if (options) {
       result.push({ input: word, options, kind: 'dictionary' });
+    } else if (extendedLetter.test(word)) {
+      // The fallback alphabet only covers basic Mongolian. Preserve the full run.
+      result.push(plain(word));
     } else {
       const approx = [...word].map(ch => reverseLetters.get(ch) ?? '').join('');
       result.push({ input: word, options: approx ? [approx] : [], kind: approx ? 'approximate' : 'plain' });

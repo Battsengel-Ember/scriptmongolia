@@ -34,3 +34,19 @@ test('empty input and text in other scripts survive either direction', () => {
     for (const text of ['', '2026 · UI\n!?']) assert.equal(renderText(convert(text, dir)), text);
   }
 });
+
+test('every indexed traditional spelling offers its Cyrillic headword', () => {
+  for (const [word, entries] of Object.entries(JSON.parse(LEXICON_JSON))) {
+    for (const [spelling] of entries) {
+      const tokens = convert(spelling, 'toCyrillic');
+      assert.equal(tokens.length, 1, spelling);
+      assert.equal(tokens[0].kind, 'dictionary', spelling);
+      assert.ok(tokens[0].options.includes(word), spelling + ' → ' + word);
+    }
+  }
+});
+
+test('unrecognized extended script runs stay intact', () => {
+  const original = 'ᡴᠠᡴᠹ!';
+  assert.equal(renderText(convert(original, 'toCyrillic')), original);
+});
