@@ -12,21 +12,45 @@ function key(text) {
   return text.normalize('NFC').replace(/[\u202f\u00a0]/gu, ' ');
 }
 
+// Variation selectors and join controls can differ between input methods.
+// Preserve U+180E (Mongolian vowel separator), which affects spelling.
+function withoutShaping(text) {
+  return text.replace(/[\u180b-\u180d\u180f\u200c\u200d]/gu, '');
+}
+
+function addOption(table, spelling, word) {
+  const options = table.get(spelling) ?? [];
+  if (!options.includes(word)) options.push(word);
+  table.set(spelling, options);
+}
+
 let reverse;
-let maxParts = 1;
 function reverseIndex() {
   if (reverse) return reverse;
-  reverse = new Map();
+  const exact = new Map();
+  const variants = new Map();
+  let maxParts = 1;
   for (const [word, rows] of Object.entries(JSON.parse(LEXICON_JSON))) {
     for (const [traditional] of rows) {
       const spelling = key(traditional);
-      const options = reverse.get(spelling) ?? [];
-      if (!options.includes(word)) options.push(word);
-      reverse.set(spelling, options);
+      addOption(exact, spelling, word);
+      const base = withoutShaping(spelling);
+      if (base !== spelling) addOption(variants, base, word);
       maxParts = Math.max(maxParts, spelling.split(' ').length);
     }
   }
+  reverse = { exact, variants, maxParts };
   return reverse;
+}
+
+function lookupTraditional(text, index) {
+  const spelling = key(text);
+  const exact = index.exact.get(spelling);
+  if (exact) return { options: exact, kind: 'dictionary' };
+
+  const base = withoutShaping(spelling);
+  const options = index.exact.get(base) ?? index.variants.get(base);
+  if (options) return { options, kind: 'approximate' };
 }
 
 const plain = input => ({ input, options: [], kind: 'plain' });
@@ -40,19 +64,22 @@ function fromTraditional(input) {
     const start = matches[i].index;
     if (cursor < start) result.push(plain(input.slice(cursor, start)));
     let last = i;
-    let options = index.get(matches[i][0]);
-    for (let j = i + 1; j < Math.min(matches.length, i + maxParts); j++) {
+    let match = lookupTraditional(matches[i][0], index);
+    for (let j = i + 1; j < Math.min(matches.length, i + index.maxParts); j++) {
       const prev = matches[j - 1];
       if (!/^[ \u202f\u00a0]$/u.test(input.slice(prev.index + prev[0].length, matches[j].index))) break;
       const phrase = input.slice(start, matches[j].index + matches[j][0].length);
-      const candidates = index.get(key(phrase));
-      if (candidates) { options = candidates; last = j; }
+      const longer = lookupTraditional(phrase, index);
+      if (longer) {
+        match = longer;
+        last = j;
+      }
     }
     i = last;
     cursor = matches[i].index + matches[i][0].length;
     const word = input.slice(start, cursor);
-    if (options) {
-      result.push({ input: word, options, kind: 'dictionary' });
+    if (match) {
+      result.push({ input: word, ...match });
     } else if (extendedLetter.test(word)) {
       // The fallback alphabet only covers basic Mongolian. Preserve the full run.
       result.push(plain(word));

@@ -50,3 +50,21 @@ test('unrecognized extended script runs stay intact', () => {
   const original = 'ᡴᠠᡴᠹ!';
   assert.equal(renderText(convert(original, 'toCyrillic')), original);
 });
+
+test('optional shaping controls do not turn монгол into монггол', () => {
+  for (const control of ['\u180b', '\u180c', '\u180d', '\u180f', '\u200d', '\u200c']) {
+    const input = 'ᠮᠣᠩᠭᠣᠯ' + control;
+    const [word] = convert(input, 'toCyrillic');
+    assert.equal(word.input, input);
+    assert.equal(word.kind, 'approximate');
+    assert.equal(word.options[0], 'монгол');
+  }
+});
+
+test('suffix lookup tolerates a missing selector and a nonbreaking space', () => {
+  const input = 'ᠠᠶᠢᠮᠠᠭ\u00a0ᠤᠨ';
+  const tokens = convert(input, 'toCyrillic');
+  assert.equal(tokens.length, 1);
+  assert.equal(tokens[0].kind, 'approximate');
+  assert.ok(tokens[0].options.includes('аймгийн'));
+});
