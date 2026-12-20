@@ -94,3 +94,13 @@ test('an inexact joiner match keeps both unmarked and selector-specific readings
   assert.equal(fallback.kind, 'approximate');
   assert.deepEqual(fallback.options, ['даяг', 'даяга']);
 });
+
+test('the Mongolian vowel separator distinguishes нурам from нурма even with joiners', () => {
+  for (const [spelling, word] of [['ᠨᠤᠷᠮ\u180eᠠ', 'нурам'], ['ᠨᠤᠷᠮᠠ', 'нурма']]) {
+    for (const control of ['', '\u200c', '\u200d']) {
+      const [token] = convert(spelling + control, 'toCyrillic');
+      assert.equal(token.kind, control ? 'approximate' : 'dictionary');
+      assert.deepEqual(token.options, [word]);
+    }
+  }
+});
