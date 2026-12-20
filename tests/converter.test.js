@@ -77,3 +77,11 @@ test('typing after a chosen reading keeps it local to that occurrence', () => {
   assert.equal(renderText(after, kept), 'ᠡᠬᠢ ᠡᠬᠡ');
   assert.equal(retainChoices(after, convert('ном эх'), kept).size, 0);
 });
+
+test('editing one result cannot change another occurrence or the cached dictionary', () => {
+  const spelling = 'ᠭᠡᠷ';
+  const [first, , second] = convert(spelling + ', ' + spelling, 'toCyrillic');
+  first.options.length = 0;
+  assert.ok(second.options.includes('гэр'));
+  assert.ok(convert(spelling, 'toCyrillic')[0].options.includes('гэр'));
+});

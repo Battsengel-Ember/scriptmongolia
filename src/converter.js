@@ -79,7 +79,8 @@ function fromTraditional(input) {
     cursor = matches[i].index + matches[i][0].length;
     const word = input.slice(start, cursor);
     if (match) {
-      result.push({ input: word, ...match });
+      // Results are editable. Never share arrays with other tokens or the index.
+      result.push({ input: word, kind: match.kind, options: [...match.options] });
     } else if (extendedLetter.test(word)) {
       // The fallback alphabet only covers basic Mongolian. Preserve the full run.
       result.push(plain(word));
