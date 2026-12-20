@@ -49,8 +49,14 @@ function lookupTraditional(text, index) {
   if (exact) return { options: exact, kind: 'dictionary' };
 
   const base = withoutShaping(spelling);
-  const options = index.exact.get(base) ?? index.variants.get(base);
-  if (options) return { options, kind: 'approximate' };
+  const unmarked = index.exact.get(base);
+  const marked = index.variants.get(base);
+  if (!unmarked && !marked) return;
+  // No exact match. Prefer the plain reading, but keep other valid choices.
+  const options = unmarked && marked
+    ? [...new Set([...unmarked, ...marked])]
+    : unmarked ?? marked;
+  return { options, kind: 'approximate' };
 }
 
 const plain = input => ({ input, options: [], kind: 'plain' });

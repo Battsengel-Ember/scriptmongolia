@@ -85,3 +85,12 @@ test('editing one result cannot change another occurrence or the cached dictiona
   assert.ok(second.options.includes('гэр'));
   assert.ok(convert(spelling, 'toCyrillic')[0].options.includes('гэр'));
 });
+
+test('an inexact joiner match keeps both unmarked and selector-specific readings', () => {
+  const lookup = input => convert(input, 'toCyrillic')[0];
+  assert.deepEqual(lookup('ᠳᠠᠶᠢᠭ').options, ['даяг']);
+  assert.deepEqual(lookup('ᠳᠠᠶ\u180bᠢᠭ').options, ['даяга']);
+  const fallback = lookup('ᠳᠠᠶᠢᠭ\u200d');
+  assert.equal(fallback.kind, 'approximate');
+  assert.deepEqual(fallback.options, ['даяг', 'даяга']);
+});
